@@ -1,0 +1,8 @@
+{
+  "name": "RetroPrint Studio",
+  "description": "A nostalgic, 90s-inspired photo printer interface where you can upload photos, doodle, add emojis, and generate retro captions using AI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

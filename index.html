@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RetroPrint Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,700&family=Permanent+Marker&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              mono: ['"Courier Prime"', 'monospace'],
+              sans: ['"DM Sans"', 'sans-serif'],
+              marker: ['"Permanent Marker"', 'cursive'],
+              jetbrains: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              retro: {
+                beige: '#EBE5CE',
+                dark: '#2A2A2A',
+                paper: '#FDFBF7',
+                gold: '#C5A059',
+                accent: '#4A90E2',
+                plastic: '#DCD6C4',
+                shadow: '#B0A894'
+              }
+            },
+            boxShadow: {
+              'printer': '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              'inset-button': 'inset 2px 2px 4px rgba(0,0,0,0.6), inset -1px -1px 0 rgba(255,255,255,0.1)',
+              'button-pressed': 'inset 4px 4px 8px rgba(0,0,0,0.8)',
+              'plastic': 'inset 2px 2px 0 rgba(255,255,255,0.4), inset -2px -2px 0 rgba(0,0,0,0.2)',
+              'screen': 'inset 0 0 10px rgba(0,0,0,0.8)',
+              'slot': 'inset 0 10px 20px rgba(0,0,0,0.8)'
+            },
+            backgroundImage: {
+               'noise': "url('https://grainy-gradients.vercel.app/noise.svg')"
+            },
+            animation: {
+              'float': 'float 20s linear infinite',
+              'print-slide': 'printSlide 1.5s steps(10, end) forwards',
+              'rumble': 'rumble 0.1s steps(2) infinite'
+            },
+            keyframes: {
+              float: {
+                '0%': { transform: 'translateX(-10%)' },
+                '100%': { transform: 'translateX(110%)' },
+              },
+              printSlide: {
+                '0%': { transform: 'translateY(-100%)' },
+                '100%': { transform: 'translateY(0)' }
+              },
+              rumble: {
+                '0%': { transform: 'translate(0, 0)' },
+                '25%': { transform: 'translate(-1px, 1px)' },
+                '50%': { transform: 'translate(1px, -1px)' },
+                '75%': { transform: 'translate(-1px, -1px)' },
+                '100%': { transform: 'translate(0, 0)' }
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        background-color: #2b3a67;
+        /* Retro Digital Gradient */
+        background: linear-gradient(180deg, #1a1c2c 0%, #2b3a67 40%, #4b6cb7 80%, #a4bfe3 100%);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      
+      /* Brutalist Grid Floor */
+      .perspective-grid {
+        position: fixed;
+        bottom: 0;
+        left: -50%;
+        width: 200%;
+        height: 50vh;
+        background-image: 
+          linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+        background-size: 40px 40px;
+        transform: perspective(500px) rotateX(60deg);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .texture-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        /* Simple scanline effect */
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(0,0,0,0) 0px,
+          rgba(0,0,0,0) 2px,
+          rgba(0,0,0,0.1) 3px,
+          rgba(0,0,0,0.1) 4px
+        );
+        pointer-events: none;
+        z-index: 50;
+        pointer-events: none;
+      }
+      
+      .paper-edge {
+        background: linear-gradient(135deg, transparent 50%, #FDFBF7 50%),
+                    linear-gradient(45deg, #FDFBF7 50%, transparent 50%);
+        background-size: 16px 16px;
+        background-repeat: repeat-x;
+        background-position: bottom;
+        height: 16px;
+        width: 100%;
+        position: absolute;
+        bottom: -16px;
+        left: 0;
+        filter: drop-shadow(0px 4px 0px rgba(0,0,0,0.2));
+      }
+      
+      /* Custom Scrollbar for Emoji Picker */
+      ::-webkit-scrollbar {
+        width: 10px;
+        background: #000;
+      }
+      ::-webkit-scrollbar-track {
+        background: #222;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #666;
+        border: 2px solid #222;
+      }
+
+      .cursor-pen {
+        cursor: crosshair;
+      }
+      
+      input[type="color"] {
+        -webkit-appearance: none;
+        border: 2px solid black;
+        width: 32px;
+        height: 32px;
+        border-radius: 0;
+        overflow: hidden;
+        padding: 0;
+        cursor: pointer;
+      }
+      input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      input[type="color"]::-webkit-color-swatch {
+        border: none;
+      }
+
+      /* Drag Overlay */
+      .drag-active body::after {
+        content: "DROP_FILE";
+        position: fixed;
+        inset: 20px;
+        border: 4px dashed white;
+        background: rgba(0,0,50,0.8);
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 3rem;
+        pointer-events: none;
+        backdrop-filter: blur(4px);
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <div class="perspective-grid"></div>
+    <div class="texture-overlay"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
